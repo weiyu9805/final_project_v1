@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>Penguins Scatterplot</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    body {
+      font-family: sans-serif;
+    }
+    .axis path,
+    .axis line {
+      stroke: #999;
+    }
+    .legend rect {
+      stroke: #333;
+      stroke-width: 1px;
+    }
+    .tooltip {
+      position: absolute;
+      padding: 6px;
+      background: rgba(0,0,0,0.7);
+      color: #fff;
+      border-radius: 4px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="chart"></div>
+  <div id="tooltip" class="tooltip"></div>
+
+  <script>
+    // 範例資料，實際可改成讀取 CSV/JSON
+    const data = [
+      {species:"Adelie",    flipper:181, body_mass:3750},
+      {species:"Adelie",    flipper:186, body_mass:3800},
+      // … 這裡放完整資料 …
+      {species:"Chinstrap", flipper:195, body_mass:3450},
+      {species:"Chinstrap", flipper:200, body_mass:3700},
+      // …
+      {species:"Gentoo",    flipper:210, body_mass:4500},
+      {species:"Gentoo",    flipper:220, body_mass:5500},
+      // …
+    ];
+
+    const margin = {top: 40, right: 120, bottom: 50, left: 60},
+          width  = 700 - margin.left - margin.right,
+          height = 500 - margin.top - margin.bottom;
+
+    const svg = d3.select("#chart")
+      .append("svg")
+        .attr("width", width + margin.left + margin.right)
+        .attr("height", height + margin.top + margin.bottom)
+      .append("g")
+        .attr("transform", `translate(${margin.left},${margin.top})`);
+
+    // 建立 x, y 比例尺
+    const x = d3.scaleLinear()
+      .domain(d3.extent(data, d => d.flipper)).nice()
+      .range([0, width]);
+
+    const y = d3.scaleLinear()
+      .domain(d3.extent(data, d => d.body_mass)).nice()
+      .range([height, 0]);
+
+    // 顏色 scale
+    const color = d3.scaleOrdinal()
+      .domain(["Adelie","Chinstrap","Gentoo"])
+      .range(["#1f77b4","#ff7f0e","#2ca02c"]);
+
+    // 座標軸
+    const xAxis = d3.axisBottom(x),
+          yAxis = d3.axisLeft(y);
+
+    svg.append("g")
+        .attr("class","axis")
+        .attr("transform", `translate(0,${height})`)
+        .call(xAxis)
+      .append("text")
+        .attr("x", width/2).attr("y", 40)
+        .attr("fill","#333")
+        .attr("text-anchor","middle")
+        .text("flipper_length_mm");
+
+    svg.append("g")
+        .attr("class","axis")
+        .call(yAxis)
+      .append("text")
+        .attr("transform","rotate(-90)")
+        .attr("x",-height/2).attr("y",-45)
+        .attr("fill","#333")
+        .attr("text-anchor","middle")
+        .text("body_mass_g");
+
+    // tooltip
+    const tooltip = d3.select("#tooltip");
+
+    // 畫點
+    svg.selectAll("circle")
+      .data(data)
+      .enter()
+      .append("circle")
+        .attr("cx", d => x(d.flipper))
+        .attr("cy", d => y(d.body_mass))
+        .attr("r", 5)
+        .attr("fill", d => color(d.species))
+        .attr("opacity", 0.8)
+      .on("mouseover", (event, d) => {
+        tooltip
+          .style("opacity", 1)
+          .html(`<strong>${d.species}</strong><br/>flipper: ${d.flipper}<br/>body mass: ${d.body_mass}`)
+          .style("left", (event.pageX + 10) + "px")
+          .style("top",  (event.pageY + 10) + "px");
+      })
+      .on("mouseout", () => {
+        tooltip.style("opacity", 0);
+      });
+
+    // 圖例
+    const legend = svg.append("g")
+      .attr("class","legend")
+      .attr("transform", `translate(${width+20},0)`);
+
+    const species = color.domain();
+    species.forEach((s,i) => {
+      const g = legend.append("g")
+        .attr("transform", `translate(0, ${i*25})`);
+      g.append("rect")
+        .attr("width", 18).attr("height", 18)
+        .attr("fill", color(s));
+      g.append("text")
+        .attr("x", 24).attr("y", 14)
+        .text(s);
+    });
+
+    // 標題
+    svg.append("text")
+      .attr("x", width/2).attr("y", -10)
+      .attr("text-anchor", "middle")
+      .attr("font-size", "16px")
+      .text("Scatterplot of body_mass_g vs flipper_length_mm");
+  </script>
+</body>
+</html>

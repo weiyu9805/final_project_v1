@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>Mobile Weight vs. Battery Capacity</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    body { font-family: sans-serif; }
+    .axis-label { font-size: 12px; }
+    .title { font-size: 18px; font-weight: bold; text-anchor: middle; }
+    .legend-title { font-size: 12px; font-weight: bold; }
+    .tooltip {
+      position: absolute;
+      padding: 6px;
+      background: rgba(0,0,0,0.7);
+      color: #fff;
+      font-size: 12px;
+      border-radius: 4px;
+      pointer-events: none;
+      opacity: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="tooltip" class="tooltip"></div>
+  <svg id="chart"></svg>
+  <script>
+    // 加大右邊空白，移出色塊條
+    const margin = { top: 60, right: 200, bottom: 60, left: 60 };
+    const width  = 800 - margin.left - margin.right;
+    const height = 500 - margin.top  - margin.bottom;
+    const formatComma = d3.format(",");
+
+    const svg = d3.select("#chart")
+      .attr("width",  width  + margin.left + margin.right)
+      .attr("height", height + margin.top  + margin.bottom)
+     .append("g")
+      .attr("transform", `translate(${margin.left},${margin.top})`);
+
+    const data = [
+      { weight: 150, capacity: 3000, price: 299, ram: 4 },
+      { weight: 180, capacity: 3500, price: 399, ram: 6 },
+      { weight: 200, capacity: 4000, price: 499, ram: 8 },
+      { weight: 220, capacity: 4500, price: 599, ram: 8 },
+      { weight: 250, capacity: 5000, price: 699, ram: 12 },
+      { weight: 300, capacity: 6000, price: 799, ram: 12 },
+      { weight: 400, capacity: 7000, price: 899, ram: 16 },
+      { weight: 500, capacity: 8000, price: 999, ram: 16 },
+      { weight: 600, capacity:10000, price:1099, ram: 16 }
+    ];
+
+    const xScale = d3.scaleLinear()
+      .domain(d3.extent(data, d => d.weight)).nice()
+      .range([0, width]);
+    const yScale = d3.scaleLinear()
+      .domain(d3.extent(data, d => d.capacity)).nice()
+      .range([height, 0]);
+    const rScale = d3.scaleSqrt()
+      .domain(d3.extent(data, d => d.price))
+      .range([5, 30]);
+    const cScale = d3.scaleSequential(d3.interpolateViridis)
+      .domain(d3.extent(data, d => d.ram));
+
+    // X 軸
+    svg.append("g")
+      .attr("transform", `translate(0,${height})`)
+      .call(d3.axisBottom(xScale).tickFormat(formatComma))
+     .append("text")
+      .attr("class", "axis-label")
+      .attr("x", width/2).attr("y", 40)
+      .attr("fill", "black")
+      .text("Weight (g)");
+
+    // Y 軸
+    svg.append("g")
+      .call(d3.axisLeft(yScale).tickFormat(formatComma))
+     .append("text")
+      .attr("class", "axis-label")
+      .attr("transform", "rotate(-90)")
+      .attr("x", -height/2).attr("y", -40)
+      .attr("fill", "black")
+      .text("Battery Capacity (mAh)");
+
+    // 標題
+    svg.append("text")
+      .attr("class", "title")
+      .attr("x", width/2)
+      .attr("y", -20)
+      .text("Mobile Weight vs. Battery Capacity");
+
+    // Tooltip
+    const tooltip = d3.select("#tooltip");
+
+    // 繪製氣泡
+    svg.selectAll("circle")
+      .data(data)
+      .join("circle")
+        .attr("cx", d => xScale(d.weight))
+        .attr("cy", d => yScale(d.capacity))
+        .attr("r",  d => rScale(d.price))
+        .attr("fill", d => cScale(d.ram))
+        .attr("opacity", 0.6)
+        .attr("stroke", "#555")
+      .on("mouseover", (event, d) => {
+        tooltip
+          .style("opacity", 1)
+          .html(`
+            Weight: ${d.weight} g<br/>
+            Battery: ${d.capacity} mAh<br/>
+            Price: $${formatComma(d.price)}<br/>
+            RAM: ${d.ram} GB
+          `)
+          .style("left", (event.pageX + 10) + "px")
+          .style("top", (event.pageY + 10) + "px");
+      })
+      .on("mouseout", () => {
+        tooltip.style("opacity", 0);
+      });
+
+    // 只保留 RAM 色塊條，並移到右側
+    const legendCol = svg.append("g")
+      .attr("transform", `translate(${width + 40},0)`);
+    legendCol.append("text")
+      .attr("class", "legend-title")
+      .attr("x", 0).attr("y", -10)
+      .text("RAM (GB)");
+
+    const legendHeight = 150;
+    const defs = svg.append("defs");
+    const grad = defs.append("linearGradient")
+      .attr("id", "ramGrad")
+      .attr("x1","0%").attr("y1","100%")
+      .attr("x2","0%").attr("y2","0%");
+    const rDom = cScale.domain();
+    for (let t=0; t<=1; t+=0.25) {
+      grad.append("stop")
+        .attr("offset", `${t*100}%`)
+        .attr("stop-color", cScale(rDom[0] + t*(rDom[1]-rDom[0])));
+    }
+
+    legendCol.append("rect")
+      .attr("width", 20)
+      .attr("height", legendHeight)
+      .style("fill", "url(#ramGrad)");
+
+    const legendScale = d3.scaleLinear()
+      .domain(rDom)
+      .range([legendHeight, 0]);
+    legendCol.append("g")
+      .attr("transform", `translate(20,0)`)
+      .call(d3.axisRight(legendScale).ticks(4).tickFormat(d => d + " GB"));
+
+  </script>
+</body>
+</html>

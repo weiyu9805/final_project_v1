@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>分店男女平均消費比較</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    body { font-family: sans-serif; }
+    .chart-title { text-anchor: middle; font-size: 20px; font-weight: bold; }
+    .axis-label { font-size: 12px; fill: #333; }
+    .legend { font-size: 12px; }
+    .tooltip {
+      position: absolute;
+      padding: 6px 10px;
+      background: rgba(0,0,0,0.7);
+      color: #fff;
+      border-radius: 4px;
+      pointer-events: none;
+      font-size: 12px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+  </style>
+</head>
+<body>
+  <div id="tooltip" class="tooltip"></div>
+  <svg width="800" height="520"></svg>
+  <script>
+    const data = [
+      { shop: "馬克伙鍋-嘉義北門店", male: 803.95, female: 834.12 },
+      { shop: "馬克伙鍋-屏東太平洋店", male: 600.00, female: 480.00 }
+    ];
+
+    const svg = d3.select("svg");
+    const width  = +svg.attr("width");
+    const height = +svg.attr("height");
+    const margin = { top: 60, right: 20, bottom: 80, left: 70 };
+    const chartWidth  = width  - margin.left - margin.right;
+    const chartHeight = height - margin.top  - margin.bottom;
+
+    // Title
+    svg.append("text")
+      .attr("class", "chart-title")
+      .attr("x", width/2)
+      .attr("y", margin.top/2)
+      .text("各分店男女平均消費比較");
+
+    const g = svg.append("g")
+      .attr("transform", `translate(${margin.left},${margin.top})`);
+
+    // Scales
+    const x0 = d3.scaleBand()
+      .domain(data.map(d => d.shop))
+      .range([0, chartWidth])
+      .paddingInner(0.2);
+
+    const x1 = d3.scaleBand()
+      .domain(["male","female"])
+      .range([0, x0.bandwidth()])
+      .padding(0.1);
+
+    const y = d3.scaleLinear()
+      .domain([0, d3.max(data, d => Math.max(d.male, d.female)) * 1.1])
+      .nice()
+      .range([chartHeight, 0]);
+
+    const color = d3.scaleOrdinal()
+      .domain(["male","female"])
+      .range(["#4c78a8","#54a24b"]);
+
+    // X Axis
+    g.append("g")
+      .attr("transform", `translate(0,${chartHeight})`)
+      .call(d3.axisBottom(x0))
+     .selectAll("text")
+      .attr("transform", "rotate(-20)")
+      .style("text-anchor", "end");
+
+    // X Axis Label
+    svg.append("text")
+      .attr("class", "axis-label")
+      .attr("x", margin.left + chartWidth/2)
+      .attr("y", height - 20)
+      .attr("text-anchor", "middle")
+      .text("分店名");
+
+    // Y Axis
+    g.append("g")
+      .call(d3.axisLeft(y));
+
+    // Y Axis Label
+    svg.append("text")
+      .attr("class", "axis-label")
+      .attr("transform", `translate(15,${margin.top + chartHeight/2}) rotate(-90)`)
+      .attr("text-anchor", "middle")
+      .text("平均消費");
+
+    // Tooltip
+    const tooltip = d3.select("#tooltip");
+
+    // Bars
+    const shopGroups = g.selectAll(".shop-group")
+      .data(data)
+      .enter().append("g")
+        .attr("class", "shop-group")
+        .attr("transform", d => `translate(${x0(d.shop)},0)`);
+
+    shopGroups.selectAll("rect")
+      .data(d => ["male","female"].map(key => ({ key, value: d[key], shop: d.shop })))
+      .enter().append("rect")
+        .attr("x", d => x1(d.key))
+        .attr("y", d => y(d.value))
+        .attr("width", x1.bandwidth())
+        .attr("height", d => chartHeight - y(d.value))
+        .attr("fill", d => color(d.key))
+      .on("mouseover", (event, d) => {
+        tooltip.style("opacity", 1)
+          .html(`${d.shop}<br/>${d.key === "male" ? "男" : "女"}：${d.value.toFixed(2)}`)
+          .style("left", (event.pageX + 10) + "px")
+          .style("top",  (event.pageY + 10) + "px");
+      })
+      .on("mouseout", () => tooltip.style("opacity", 0));
+
+    // Legend
+    const legend = svg.append("g")
+      .attr("class", "legend")
+      .attr("transform", `translate(${margin.left}, ${margin.top - 10})`);
+
+    ["male","female"].forEach((key, i) => {
+      const gLeg = legend.append("g")
+        .attr("transform", `translate(${i*100},0)`);
+      gLeg.append("rect")
+        .attr("x", 0).attr("y", -12)
+        .attr("width", 12).attr("height", 12)
+        .attr("fill", color(key));
+      gLeg.append("text")
+        .attr("x", 18).attr("y", 0)
+        .attr("alignment-baseline", "middle")
+        .text(key === "male" ? "男" : "女");
+    });
+  </script>
+</body>
+</html>

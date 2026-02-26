@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>Radar Chart</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    body { font-family: sans-serif; position: relative; }
+    .axis line, .axis path { stroke: #999; }
+    .axis text { fill: #333; font-size: 12px; }
+    .legend { font-size: 14px; }
+    .legend rect { stroke: #555; stroke-width: 1; }
+    .tooltip {
+      position: absolute;
+      padding: 6px;
+      background: rgba(0,0,0,0.7);
+      color: #fff;
+      font-size: 12px;
+      border-radius: 4px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <div id="tooltip" class="tooltip"></div>
+  <svg id="radar"></svg>
+  <script>
+    // 設定
+    const width = 600, height = 600, margin = 60;
+    const radius = Math.min(width, height) / 2 - margin;
+    const levels = 5;
+    const tooltip = d3.select('#tooltip');
+
+    // svg 畫布
+    const svg = d3.select('#radar')
+      .attr('width', width)
+      .attr('height', height)
+      .append('g')
+        .attr('transform', `translate(${width/2},${height/2})`);
+
+    // 維度與資料
+    const categories = ['Back Camera (MP)','Front Camera (MP)','Screen Size (inch)','RAM (GB)','Mobile weight (g)','Battery (mAh)'];
+    const data = [
+      { brand: 'Apple',   values: [12, 12, 6.1, 6, 189, 3095], color: '#4c78a8' },
+      { brand: 'Samsung', values: [108,40, 6.5, 8, 203, 5000], color: '#54a24b' },
+      { brand: 'Oppo',    values: [50, 32, 6.4,12, 180, 4500], color: '#e45756' }
+    ];
+
+    // 動態最大值與比例尺
+    const maxValues = categories.map((_, i) => d3.max(data, d => d.values[i]));
+    const angleSlice = Math.PI * 2 / categories.length;
+    const scales = maxValues.map(max =>
+      d3.scaleLinear().domain([0, max * 1.1]).range([0, radius])
+    );
+
+    // 同心圈
+    for (let lvl = 1; lvl <= levels; lvl++) {
+      svg.append('circle')
+        .attr('r', radius * (lvl/levels))
+        .attr('fill', 'none')
+        .attr('stroke', '#bbb')
+        .attr('stroke-dasharray', '2,2');
+    }
+
+    // 軸線與標籤
+    const axis = svg.selectAll('.axis').data(categories).enter().append('g').attr('class','axis');
+    axis.append('line')
+      .attr('x1',0).attr('y1',0)
+      .attr('x2',(_,i) => radius * Math.cos(angleSlice*i - Math.PI/2))
+      .attr('y2',(_,i) => radius * Math.sin(angleSlice*i - Math.PI/2))
+      .attr('stroke','#999');
+    axis.append('text')
+      .attr('x',(_,i) => (radius+10)*Math.cos(angleSlice*i - Math.PI/2))
+      .attr('y',(_,i) => (radius+10)*Math.sin(angleSlice*i - Math.PI/2))
+      .attr('text-anchor','middle')
+      .text(d=>d)
+      .call(t=>t.each(function(){ const y=+d3.select(this).attr('y'); if(y>0) d3.select(this).attr('dy','0.75em'); else d3.select(this).attr('dy','-0.25em'); }));
+
+    // 多邊形路徑生成器
+    const radarLine = d3.lineRadial().curve(d3.curveLinearClosed)
+      .radius((d,i) => scales[i](d)).angle((_,i) => i * angleSlice);
+
+    // 畫多邊形與節點
+    data.forEach(d=>{
+      // 多邊形
+      svg.append('path')
+        .datum(d.values)
+        .attr('d',radarLine)
+        .attr('fill',d.color).attr('fill-opacity',0.3)
+        .attr('stroke',d.color).attr('stroke-width',2);
+    });
+    // 繪製節點並加入互動，並最後 bring to front
+    data.forEach(d=>{
+      svg.selectAll(`.dots-${d.brand}`)
+        .data(d.values).enter().append('circle')
+          .attr('class',`dots-${d.brand}`)
+          .attr('r',6)
+          .attr('fill',d.color)
+          .attr('transform',(v,i)=>`rotate(${(i*angleSlice)*180/Math.PI - 90}) translate(${scales[i](v)},0)`)
+          .on('mouseover',(event,v)=>{
+            const i = d.values.indexOf(v);
+            tooltip.style('opacity',1)
+              .html(`<strong>${d.brand}</strong><br/>${categories[i]}: ${v}`)
+              .style('left', `${event.pageX + 10}px`)
+              .style('top',  `${event.pageY + 10}px`);
+          })
+          .on('mouseout',()=> tooltip.style('opacity',0));
+    });
+    // Bring all circles (nodes) to front
+    svg.selectAll('circle').raise();
+
+    // 圖例
+    const legend = svg.append('g').attr('class','legend').attr('transform',`translate(${-width/2+20},${-height/2+20})`);
+    data.forEach((d,i)=>{
+      const g = legend.append('g').attr('transform',`translate(0,${i*20})`);
+      g.append('rect').attr('width',12).attr('height',12).attr('fill',d.color);
+      g.append('text').attr('x',16).attr('y',10).text(d.brand);
+    });
+  </script>
+</body>
+</html>

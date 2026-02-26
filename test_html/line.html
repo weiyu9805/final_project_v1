@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>雙店月度銷售折線圖 (Canvas / Chart.js)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 700px;
+      margin: 40px auto;
+      text-align: center;
+    }
+    canvas {
+      background: #fff;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+  <h2>雙店月度銷售折線圖（1–9 月）</h2>
+  <canvas id="salesChart" width="700" height="400"></canvas>
+  <script>
+    const ctx = document.getElementById('salesChart').getContext('2d');
+
+    // 實際資料：1～9 月
+    const months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月'];
+    const chiayiSales = [80000, 100000, 75000, 73000, 68000, 39000, /*7*/65000, /*8*/95000, /*9*/69000];
+    const pingtongSales = [20000, 18000, 40000, 27000, 52000, 67000, /*7*/65000, /*8*/95000, /*9*/69000];
+
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: months,
+        datasets: [
+          {
+            label: '嘉義北門店',
+            data: chiayiSales,
+            borderColor: '#5470C6',
+            backgroundColor: 'transparent',
+            pointRadius: 4,
+            tension: 0.3
+          },
+          {
+            label: '屏東太平洋店',
+            data: pingtongSales,
+            borderColor: '#91CC75',
+            backgroundColor: 'transparent',
+            pointRadius: 4,
+            tension: 0.3
+          }
+        ]
+      },
+      options: {
+        plugins: {
+          title: {
+            display: true,
+            text: '1–9 月雙店銷售比較',
+            font: {
+              size: 18,
+              weight: 'bold'
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: ctx => `${ctx.dataset.label}：${ctx.formattedValue.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`
+            }
+          }
+        },
+        scales: {
+          x: {
+            title: {
+              display: true,
+              text: '月份'
+            }
+          },
+          y: {
+            title: {
+              display: true,
+              text: '銷售額 (NT$)'
+            },
+            ticks: {
+              callback: v => v.toLocaleString()
+            },
+            beginAtZero: true
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

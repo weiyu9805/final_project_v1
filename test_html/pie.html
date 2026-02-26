@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>Pie Chart with Title</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    body { font-family: sans-serif; }
+    .tooltip {
+      position: absolute;
+      padding: 6px 10px;
+      background: rgba(0,0,0,0.7);
+      color: #fff;
+      border-radius: 4px;
+      pointer-events: none;
+      font-size: 12px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .slice path { stroke: #fff; stroke-width: 1px; }
+    .chart-title { font-size: 20px; font-weight: bold; text-anchor: middle; }
+  </style>
+</head>
+<body>
+  <div id="tooltip" class="tooltip"></div>
+  <svg width="600" height="650"></svg>
+  <script>
+    const data = [
+      { name: "others",               value: 400000 },
+      { name: "vegetables",           value: 1500000 },
+      { name: "grocery",              value: 2000000 },
+      { name: "seafood",              value: 800000 },
+      { name: "meat",                 value: 3000000 },
+      { name: "seasonings",           value: 2500000 },
+      { name: "hotpot ingredients",   value: 2123315 }
+    ];
+
+    const svg = d3.select("svg");
+    const width = +svg.attr("width");
+    const height = +svg.attr("height");
+    const titleHeight = 50;
+    const radius = Math.min(width, height - titleHeight) / 2 * 0.8;
+    const color = d3.scaleOrdinal(d3.schemeCategory10);
+
+    // Title inside SVG
+    svg.append("text")
+      .attr("class", "chart-title")
+      .attr("x", width / 2)
+      .attr("y", 30)
+      .text("各類商品的營業額分佈");
+
+    const g = svg.append("g")
+      .attr("transform", `translate(${width/2},${(height + titleHeight)/2 - titleHeight})`);
+
+    const tooltip = d3.select("#tooltip");
+
+    const pie = d3.pie()
+      .sort(null)
+      .value(d => d.value);
+
+    const arc = d3.arc()
+      .innerRadius(0)
+      .outerRadius(radius);
+
+    // Draw slices with tooltip
+    g.selectAll("path.slice")
+      .data(pie(data))
+      .enter().append("path")
+        .attr("class", "slice")
+        .attr("d", arc)
+        .attr("fill", d => color(d.data.name))
+        .on("mouseover", (event, d) => {
+          tooltip.style("opacity", 1)
+            .html(`${d.data.name}<br/>${d.data.value.toLocaleString()}`)
+            .style("left", (event.pageX + 10) + "px")
+            .style("top",  (event.pageY + 10) + "px");
+        })
+        .on("mouseout", () => tooltip.style("opacity", 0));
+  </script>
+</body>
+</html>
